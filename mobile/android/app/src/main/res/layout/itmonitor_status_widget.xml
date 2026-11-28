@@ -1,0 +1,14 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@id/itmonitor_root" android:orientation="vertical" android:gravity="center_vertical"
+    android:background="@drawable/itmonitor_widget_background" android:padding="12dp"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Статус поиска" android:textColor="#FFB9C1" android:textSize="11sp"
+        android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
+    <TextView android:id="@id/itmonitor_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:text="Нет подписок" android:textColor="#FFFFFF"
+        android:textSize="18sp" android:textStyle="bold" android:maxLines="2" android:ellipsize="end"/>
+    <TextView android:id="@id/itmonitor_detail" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="3dp" android:text="Выберите занятие" android:textColor="#DDE6FF"
+        android:textSize="11sp" android:maxLines="1" android:ellipsize="end"/>
+</LinearLayout>

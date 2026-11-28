@@ -1,0 +1,14 @@
+# Настройки одного пользователя. В рабочем каталоге этот файл называется .env.
+DEMO_MODE=true
+LISTEN_ADDR=127.0.0.1:8080
+WEB_PASSWORD=
+REFRESH_TOKEN=
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHAT_ID=
+SPORT_TYPE_ID=36
+BUILDING_ID=5
+BUILDING_NAME=Вяземский переулок
+DATA_DIR=./data
+
+# Base64 от JSON ключа сервисного аккаунта Firebase. Нужен для мобильных push.
+FCM_SERVICE_ACCOUNT_B64=

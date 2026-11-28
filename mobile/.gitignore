@@ -1,0 +1,10 @@
+.dart_tool/
+.flutter-plugins*
+build/
+android/local.properties
+android/.gradle/
+android/app/google-services.json
+android/app/src/main/jniLibs/
+ios/Runner/GoogleService-Info.plist
+ios/Go/
+ios/Pods/

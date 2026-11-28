@@ -1,0 +1,5 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="220dp" android:minHeight="124dp" android:targetCellWidth="4"
+    android:targetCellHeight="2" android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/itmonitor_widget" android:previewLayout="@layout/itmonitor_widget"
+    android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"/>

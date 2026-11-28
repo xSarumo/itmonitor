@@ -1,0 +1,3 @@
+ITMONITOR_APP_GROUP = group.ru.itmonitor.app
+APS_ENV = development
+APS_ENV[config=Release] = production

@@ -1,0 +1,13 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/itmonitor_root" android:orientation="vertical" android:gravity="center_vertical"
+    android:background="@drawable/itmonitor_widget_background" android:padding="16dp"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <TextView android:id="@+id/itmonitor_status" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="СТАТУС ПОИСКА" android:textColor="#FFB9C1" android:textStyle="bold" android:letterSpacing="0.06" android:textSize="11sp" android:maxLines="1"/>
+    <TextView android:id="@+id/itmonitor_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Нет активных подписок" android:layout_marginTop="9dp" android:textStyle="bold" android:textColor="#FFFFFF" android:textSize="21sp" android:maxLines="2" android:ellipsize="end"/>
+    <TextView android:id="@+id/itmonitor_detail" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Выберите занятие в приложении" android:layout_marginTop="4dp" android:textColor="#DDE6FF" android:textSize="12sp" android:maxLines="1" android:ellipsize="end"/>
+    <TextView android:id="@+id/itmonitor_footer" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="10dp" android:textColor="#DDE6FF" android:textSize="11sp" android:maxLines="1" android:ellipsize="end"/>
+</LinearLayout>
