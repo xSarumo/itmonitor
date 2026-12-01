@@ -23,6 +23,9 @@ const (
 	done     = "done"
 	expired  = "expired"
 	review   = "review"
+
+	bookingRetries    = 3
+	bookingRetryDelay = 500 * time.Millisecond
 )
 
 var errStale = errors.New("подписка уже изменилась, обновите список")
@@ -222,6 +225,11 @@ func (a *app) filteredLessons(ctx context.Context, day, sport string) ([]Lesson,
 func (a *app) subscribe(ctx context.Context, day string, id int) error {
 	return a.subscribeMode(ctx, action{Day: day, LessonID: id})
 }
+func (a *app) removeWatch(id string) error {
+	a.bookingMu.Lock()
+	defer a.bookingMu.Unlock()
+	return a.s.remove(id)
+}
 func (a *app) subscribeMode(ctx context.Context, act action) error {
 	if _, ok := a.src.(*live); act.Auto && !ok {
 		return errors.New("автозапись доступна в рабочем режиме")
@@ -362,12 +370,45 @@ func (a *app) tryAuto(ctx context.Context, w Watch, l Lesson, now time.Time) {
 		checkWrite(err)
 		return
 	}
+	previousPhase := w.Phase
 	w.Phase = review
-	if err := account.booking(ctx, l, false); err != nil {
-		a.bookingFailed(w, l, now, err)
-		return
+	for attempt := 0; ; attempt++ {
+		err := account.booking(ctx, l, false)
+		switch {
+		case err == nil:
+			checkWrite(a.transition(w, done, now, nil))
+			return
+		case !errors.Is(err, errBookingBadRequest) || attempt == bookingRetries:
+			a.bookingFailed(w, l, now, err)
+			return
+		}
+
+		select {
+		case <-ctx.Done():
+			checkWrite(a.transition(w, previousPhase, now, nil))
+			return
+		case <-time.After(bookingRetryDelay):
+		}
+		rows, err := account.loadSchedule(ctx, l.Day, l.SportFilter, true)
+		if err != nil {
+			a.bookingFailed(w, l, now, err)
+			return
+		}
+		next, ok := uniqueLesson(rows, l.ID)
+		if !ok || next.Name != l.Name || !next.Begins.Equal(l.Begins) || !next.Begins.After(time.Now()) {
+			checkWrite(a.transition(w, previousPhase, now, nil))
+			return
+		}
+		if next.Signed {
+			checkWrite(a.transition(w, done, now, nil))
+			return
+		}
+		if next.Available <= 0 || !next.CanSign {
+			checkWrite(a.transition(w, previousPhase, now, nil))
+			return
+		}
+		l = next
 	}
-	checkWrite(a.transition(w, done, now, nil))
 }
 
 func (a *app) bookingFailed(w Watch, l Lesson, now time.Time, err error) {

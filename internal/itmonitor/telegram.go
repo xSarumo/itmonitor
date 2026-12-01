@@ -132,7 +132,11 @@ func (b *bot) day(ctx context.Context, day string) error {
 	keys := [][]button{}
 	for _, l := range rows {
 		if l.Begins.After(time.Now()) {
-			keys = append(keys, []button{btn(fmt.Sprintf("%s · %s · мест: %d", l.Start, l.Name, l.Available), fmt.Sprintf("sub %s %d", day, l.ID))})
+			title := fmt.Sprintf("%s · %s · мест: %d", l.Start, l.Name, l.Available)
+			if l.Signed {
+				title += " · вы записаны"
+			}
+			keys = append(keys, []button{btn(title, fmt.Sprintf("sub %s %d", day, l.ID))})
 		}
 	}
 	msg := "Нажмите на занятие для подписки"
@@ -249,7 +253,7 @@ func (b *bot) handle(ctx context.Context, u update) error {
 		}
 	case "del":
 		if len(f) == 2 {
-			if e := b.a.s.remove(f[1]); e != nil {
+			if e := b.a.removeWatch(f[1]); e != nil {
 				return b.send(ctx, e.Error(), nil)
 			}
 			return b.send(ctx, "Подписка удалена.", nil)

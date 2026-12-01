@@ -204,11 +204,14 @@ func (a *live) schedule(ctx context.Context, day string) ([]Lesson, error) {
 	return a.filtered(ctx, day, a.c.sport)
 }
 func (a *live) filtered(ctx context.Context, day, sport string) ([]Lesson, error) {
+	return a.loadSchedule(ctx, day, sport, false)
+}
+func (a *live) loadSchedule(ctx context.Context, day, sport string, fresh bool) ([]Lesson, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	key := day + "/" + sport
 	now := time.Now()
-	if c, ok := a.cache[key]; ok && c.until.After(now) {
+	if c, ok := a.cache[key]; !fresh && ok && c.until.After(now) {
 		return c.lessons, c.err
 	}
 	if now.Before(a.backoff) {

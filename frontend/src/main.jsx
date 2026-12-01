@@ -431,6 +431,7 @@ function App() {
       (filter === "free" ? l.available > 0 : l.available === 0),
   );
   const today = state?.today || moscowToday();
+  const canAutoBook = pendingLesson && !state?.demo && !pendingLesson.lesson.signed;
   return (
     <>
       <dialog className="subscription-dialog" ref={subscriptionDialog}
@@ -438,10 +439,10 @@ function App() {
         {pendingLesson && <>
           <h2 id="subscription-title">{pendingLesson.lesson.name}</h2>
           <p>{format(pendingLesson.lesson.day, { day: "numeric", month: "long" })} · {pendingLesson.lesson.start}–{pendingLesson.lesson.end}</p>
-          <p>{state?.demo ? "Уведомить, когда появится место?" : "Записать тебя, когда появится место?"}</p>
+          <p>{canAutoBook ? "Записать тебя, когда появится место?" : "Уведомить, когда появится место?"}</p>
           <div className="subscription-actions">
             <button type="button" autoFocus className="watched" onClick={() => confirmSubscription(false)}>Только уведомить</button>
-            {!state?.demo && <button type="button" className="subscribe" onClick={() => confirmSubscription(true)}>
+            {canAutoBook && <button type="button" className="subscribe" onClick={() => confirmSubscription(true)}>
               {pendingLesson.lesson.available > 0 && pendingLesson.lesson.canSign
                 ? "Записать при ближайшей проверке" : "Записать автоматически"}
             </button>}
@@ -588,7 +589,8 @@ function App() {
                                   <MapPin size={13} />
                                   {l.room || "Аудитория не указана"}
                                 </p>
-                                {l.available > 0 && !l.canSign && (
+                                {l.signed && <p><Check size={13} /> Вы записаны</p>}
+                                {!l.signed && l.available > 0 && !l.canSign && (
                                   <p className="warn">
                                     {l.reasons?.join(" · ") ||
                                       "Есть ограничения на запись"}
@@ -605,29 +607,32 @@ function App() {
                                   ? "Мест: " + l.available
                                   : "Нет мест"}
                               </span>
-                              {l.signed ? (
-                                <button className="watched" disabled={busy || past} onClick={() => {
-                                  if (window.confirm("Отменить запись на «" + l.name + "» в ИТМО?")) {
-                                    act("cancel-booking", { day, sport, lessonId: l.id }, "Запись отменена");
-                                  }
-                                }}>Отменить запись</button>
-                              ) : sub ? (
-                                <button
-                                  className="watched"
-                                  onClick={() => T("subs")}
-                                >
-                                  <Check size={15} /> В подписках
-                                </button>
-                              ) : (
-                                <button
-                                  className="subscribe"
-                                  disabled={busy || past || !state || !!rowsErr}
-                                  onClick={() => setPendingLesson({ lesson: l, sport })}
-                                >
-                                  <Plus size={15} />
-                                  {past ? "Началось" : "Подписаться"}
-                                </button>
-                              )}
+                              <div className="lesson-actions">
+                                {sub ? (
+                                  <button
+                                    className="watched"
+                                    onClick={() => T("subs")}
+                                  >
+                                    <Check size={15} /> В подписках
+                                  </button>
+                                ) : (
+                                  <button
+                                    className="subscribe"
+                                    disabled={busy || past || !state || !!rowsErr}
+                                    onClick={() => setPendingLesson({ lesson: l, sport })}
+                                  >
+                                    <Plus size={15} />
+                                    {past ? "Началось" : "Подписаться"}
+                                  </button>
+                                )}
+                                {l.signed && (
+                                  <button className="watched" disabled={busy || past} onClick={() => {
+                                    if (window.confirm("Отменить запись на «" + l.name + "» в ИТМО?")) {
+                                      act("cancel-booking", { day, sport, lessonId: l.id }, "Запись отменена");
+                                    }
+                                  }}>Отменить запись</button>
+                                )}
+                              </div>
                             </article>
                           );
                         })}

@@ -16,6 +16,8 @@ type sportType struct {
 	Value string `json:"value"`
 }
 
+var errBookingBadRequest = errors.New("ИТМО вернул HTTP 400")
+
 func unwrap(raw []byte) ([]byte, error) {
 	if !bytes.HasPrefix(bytes.TrimSpace(raw), []byte("{")) {
 		return raw, nil
@@ -78,7 +80,10 @@ func (a *live) booking(ctx context.Context, target Lesson, cancel bool) error {
 		method = http.MethodDelete
 	}
 	defer clear(a.cache)
-	raw, _, err := a.request(ctx, method, url, fmt.Sprintf("[%d]", target.ID))
+	raw, status, err := a.request(ctx, method, url, fmt.Sprintf("[%d]", target.ID))
+	if !cancel && status == http.StatusBadRequest {
+		return errBookingBadRequest
+	}
 	if err != nil {
 		return err
 	}

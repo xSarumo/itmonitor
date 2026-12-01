@@ -437,6 +437,10 @@ h2 small {
   display: grid;
   gap: 4px;
 }
+.lesson-actions {
+  display: grid;
+  gap: 6px;
+}
 .lesson-time strong {
   font-variant-numeric: tabular-nums;
   font-size: 1.11rem;
@@ -722,8 +726,7 @@ footer b {
   .lesson-time {
     grid-row: 1/3;
   }
-  .lesson .subscribe,
-  .lesson .watched {
+  .lesson-actions {
     grid-column: 3;
     grid-row: 1/3;
   }

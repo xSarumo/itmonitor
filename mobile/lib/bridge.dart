@@ -61,7 +61,12 @@ class ItmonitorClient {
 
   bool get onPhone => local && mode == 'phone';
 
-  Future<dynamic> call(String op, {String? day, Map<String, dynamic>? body}) {
+  Future<dynamic> call(
+    String op, {
+    String? day,
+    String? sport,
+    Map<String, dynamic>? body,
+  }) {
     final args = <String, dynamic>{
       'directory': directory,
       'op': op,
@@ -69,6 +74,7 @@ class ItmonitorClient {
       'origin': origin,
       'password': password,
       if (day != null) 'day': day,
+      if (sport != null) 'sport': sport,
       if (body != null) 'body': body,
     };
     return Isolate.run(() => nativeCall(args));

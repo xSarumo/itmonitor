@@ -133,9 +133,7 @@ func (a *app) routes() http.Handler {
 		case "cancel-booking":
 			e = a.cancelBooking(r.Context(), act)
 		case "remove":
-			a.bookingMu.Lock()
-			e = a.s.remove(act.ID)
-			a.bookingMu.Unlock()
+			e = a.removeWatch(act.ID)
 		case "answer":
 			if act.Yes == nil {
 				e = errors.New("выберите ответ")

@@ -53,9 +53,10 @@ class _ItmonitorScreenState extends State<ItmonitorScreen> with WidgetsBindingOb
   ItmonitorClient? api;
   Map<String, dynamic>? snapshot;
   Map<String, dynamic>? state;
-  final List<Map<String, dynamic>> empty = const [];
   List<Map<String, dynamic>> lessons = const [];
+  List<Map<String, dynamic>> sports = const [];
   String day = '', failure = '', lessonError = '', focus = '';
+  String sport = 'all', sportsError = '';
   int page = 0;
   bool busy = false, polling = false, loadingLessons = false, pushOn = false;
   int revision = 0;
@@ -113,7 +114,6 @@ class _ItmonitorScreenState extends State<ItmonitorScreen> with WidgetsBindingOb
           unawaited(refresh());
         });
         unawaited(startPush());
-        unawaited(loadDay(day));
       }
     } catch (e) {
       if (mounted) setState(() => failure = '$e');
@@ -259,7 +259,10 @@ class _ItmonitorScreenState extends State<ItmonitorScreen> with WidgetsBindingOb
         failure = '';
         if (day.isEmpty) day = next['today'] as String;
       });
-      if (first && next['needsToken'] != true) unawaited(loadDay(day));
+      if (first && next['needsToken'] != true) {
+        if (next['demo'] != true) unawaited(loadSports());
+        unawaited(loadDay(day));
+      }
       await syncWidget(client, widget);
       if ((Platform.isAndroid || Platform.isIOS) &&
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
@@ -301,18 +304,41 @@ class _ItmonitorScreenState extends State<ItmonitorScreen> with WidgetsBindingOb
     }
   }
 
-  Future<void> loadDay(String next) async {
+  Future<void> loadSports() async {
+    final client = api;
+    if (client == null) return;
+    setState(() => sportsError = '');
+    try {
+      final types = await client.call('sports') as List;
+      if (mounted && api == client) {
+        final next = types.cast<Map<String, dynamic>>();
+        final reset =
+            sport != 'all' && !next.any((type) => '${type['id']}' == sport);
+        setState(() {
+          sports = next;
+          if (reset) sport = 'all';
+        });
+        if (reset) await loadDay(day);
+      }
+    } catch (e) {
+      if (mounted && api == client) setState(() => sportsError = '$e');
+    }
+  }
+
+  Future<void> loadDay(String next, [String? nextSport]) async {
     final client = api;
     if (next.isEmpty || client == null || state?['needsToken'] == true) return;
     final rev = ++revision;
     setState(() {
       day = next;
+      sport = nextSport ?? sport;
       loadingLessons = true;
       lessonError = '';
-      lessons = empty;
+      lessons = const [];
     });
     try {
-      final rows = await client.call('lessons', day: next) as List;
+      final rows =
+          await client.call('lessons', day: next, sport: sport) as List;
       if (mounted && rev == revision) {
         setState(() => lessons = rows.cast<Map<String, dynamic>>());
       }
@@ -340,19 +366,25 @@ class _ItmonitorScreenState extends State<ItmonitorScreen> with WidgetsBindingOb
   }
 
   Future<void> action(String op, Map<String, dynamic> data) => run(() async {
+    final wasConnected = state?['needsToken'] == false;
     await api!.call(op, body: data);
     while (polling && mounted) {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
     if (!mounted) return;
     await refresh();
-    if (op == 'login' || op == 'demo-open') await loadDay(day);
+    if (op == 'login' && wasConnected) {
+      unawaited(loadSports());
+      await loadDay(day);
+    } else if (op == 'demo-open') {
+      await loadDay(day);
+    }
   });
 
   Future<void> subscribe(Map<String, dynamic> lesson) async {
     final client = api;
     final lessonDay = lesson['day'];
-    final canAutoBook = state?['demo'] == false;
+    final canAutoBook = state?['demo'] == false && lesson['signed'] != true;
     final prompt = canAutoBook
         ? 'Автозапись сработает, когда будет свободное место и ИТМО разрешит запись.'
         : 'Уведомить, когда появится место?';
@@ -420,6 +452,13 @@ class _ItmonitorScreenState extends State<ItmonitorScreen> with WidgetsBindingOb
       state = null;
       snapshot = null;
       day = '';
+      sport = 'all';
+      sports = const [];
+      sportsError = '';
+      lessons = const [];
+      lessonError = '';
+      loadingLessons = false;
+      revision++;
       page = 0;
       widgetToken = null;
       widgetPayload = null;
@@ -660,6 +699,42 @@ class _ItmonitorScreenState extends State<ItmonitorScreen> with WidgetsBindingOb
       ),
       Text(state!['building'] as String, style: const TextStyle(color: navy)),
       const SizedBox(height: 12),
+      if (state?['demo'] == false) ...[
+        InputDecorator(
+          decoration: const InputDecoration(labelText: 'Вид спорта'),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              isExpanded: true,
+              value: sport,
+              items: [
+                const DropdownMenuItem(
+                  value: 'all',
+                  child: Text('Все виды спорта'),
+                ),
+                for (final type in sports)
+                  DropdownMenuItem(
+                    value: '${type['id']}',
+                    child: Text(
+                      type['value'] as String,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value != null && value != sport) {
+                  unawaited(loadDay(day, value));
+                }
+              },
+            ),
+          ),
+        ),
+        if (sportsError.isNotEmpty)
+          TextButton(
+            onPressed: loadSports,
+            child: Text('$sportsError · Повторить'),
+          ),
+        const SizedBox(height: 12),
+      ],
       if (loadingLessons) const LinearProgressIndicator(),
       if (lessonError.isNotEmpty)
         TextButton(
@@ -686,6 +761,7 @@ class _ItmonitorScreenState extends State<ItmonitorScreen> with WidgetsBindingOb
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+                if (lesson['signed'] == true) const Text('Вы записаны'),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -699,8 +775,6 @@ class _ItmonitorScreenState extends State<ItmonitorScreen> with WidgetsBindingOb
                         onPressed: () => setState(() => page = 1),
                         child: const Text('В подписках'),
                       )
-                    else if (lesson['signed'] == true)
-                      const Text('Вы записаны')
                     else
                       OutlinedButton(
                         onPressed:

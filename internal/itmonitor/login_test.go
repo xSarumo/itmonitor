@@ -16,7 +16,7 @@ import (
 func loginApp(t *testing.T) (*app, *live) {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), ".env")
-	sample, e := os.ReadFile("../../.env.example")
+	sample, e := os.ReadFile("../../config.example")
 	if e != nil {
 		t.Fatal(e)
 	}

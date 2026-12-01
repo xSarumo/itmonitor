@@ -75,6 +75,7 @@ type MobileRequest struct {
 	Directory string          `json:"directory"`
 	Op        string          `json:"op"`
 	Day       string          `json:"day"`
+	Sport     string          `json:"sport"`
 	Body      json.RawMessage `json:"body"`
 }
 
@@ -168,7 +169,7 @@ func MobileCall(in MobileRequest) (json.RawMessage, error) {
 	}
 	method := "GET"
 	switch in.Op {
-	case "state", "lessons", "widget", "widget-access":
+	case "state", "lessons", "sports", "widget", "widget-access":
 	case "login", "subscribe", "answer", "remove", "demo-open", "push-register", "push-remove":
 		method = "POST"
 	default:
@@ -186,7 +187,11 @@ func MobileCall(in MobileRequest) (json.RawMessage, error) {
 	}
 	endpoint := base + "/api/" + in.Op
 	if in.Op == "lessons" {
-		endpoint += "?day=" + url.QueryEscape(in.Day)
+		query := url.Values{"day": {in.Day}}
+		if in.Sport != "" {
+			query.Set("sport", in.Sport)
+		}
+		endpoint += "?" + query.Encode()
 	}
 	req, e := http.NewRequest(method, endpoint, bytes.NewReader(in.Body))
 	if e != nil {
